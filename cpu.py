@@ -1,108 +1,142 @@
-kutular = [0] * 256 ##sayıları 16lık yazdırır, bunlar adresler
-program = [0x10, 0x80,
-           0x21, 0x05,
-           0x31, 0x80,
-           0x40, 0x02,
-           0x53, 0x01,
-           0x64, 0x01,
-           0x75, 0x01,
-           0x86, 0x01,
-           0x97, 0x01,
-           0xA0, 0X03,
-           0x40, 0x08,
-           0xB8, 0x1A,
-           0x29, 0x63,
-           0xDA, 0x01,
-           0x2B, 0x85,  # RB yazmacina 85 adresini yukle
-           0xE3, 0x0B,  # R3 degerini (2F) adresi RB'de olan kutuya (kutular[0x85]) yaz
-           0xF3, 0x00,  # R3'u hex yazdir -> 2F
-           0xF3, 0x01,  # R3'u isaretli onluk yazdir -> 47
-           0xF3, 0x02,  # R3'u ASCII yazdir -> /
-           0xF3, 0x03,  # R3'u kayan noktali yazdir -> 0.9375
-           0xC0, 0x00,
-           ]
-kutular[0:len(program)] = program 
-yazmaclar = [0] * 16
-kutular[0x80] = 0x2A
-kutular[0x81] = 0x3A
-kutular[0x82] = 0x4A
+def calistir(kutular):
 
-pc = 0
-while pc < len(program):
-    ir = kutular[pc] * 256 + kutular[pc+1] ##sayılar 16lık olduğundan ilk sayının yanına 2 basamak açmak için 256 ile çarpar (20 * 100 yapmak gibi, 0x7 * 16 = 70, 0x7 * 256 = 700 )
-    print(f"{ir:04X}")
-    pc = pc + 2
-    opcode = ir >> 12
-    r = (ir >> 8) & 0x0F #ir >> 8 ile baştaki iki basamak (21) alındı, 2 (0010) ile 0000 arasında & yapıldı, 1 (0001) ile F (1111) arasında & yapıldı, sonuç 0000 ve 0001 oldu yani 2 basamaktan birini atıp 2.yi aldık 
-    xy = ir & 0xFF #16lık kodda XY adresini yani son 2 rakamı beraber alır
-    s = (ir >> 4) & 0x0F #16lık kodda 3. rakamı alır
-    t = ir & 0x0F #16lık kodda son rakamı alır
+    yazmaclar = [0] * 16
+    pc = 0
+    adim = 0
+    kutular = [0] * 256 ##sayıları 16lık yazdırır, bunlar adresler
+    program = [0x10, 0x80,
+            0x21, 0x05,
+            0x31, 0x80,
+            0x40, 0x02,
+            0x53, 0x01,
+            0x64, 0x01,
+            0x75, 0x01,
+            0x86, 0x01,
+            0x97, 0x01,
+            0xA0, 0X03,
+            0x40, 0x08,
+            0xB8, 0x1A,
+            0x29, 0x63,
+            0xDA, 0x01,
+            0x2B, 0x85,  # RB yazmacina 85 adresini yukle
+            0xE3, 0x0B,  # R3 degerini (2F) adresi RB'de olan kutuya (kutular[0x85]) yaz
+            0xF3, 0x00,  # R3'u hex yazdir -> 2F
+            0xF3, 0x01,  # R3'u isaretli onluk yazdir -> 47
+            0xF3, 0x02,  # R3'u ASCII yazdir -> /
+            0xF3, 0x03,  # R3'u kayan noktali yazdir -> 0.234375 
+            
+            #overflow testleri
+            0x20, 0x7F,   # R0 = 7F
+            0x21, 0x01,   # R1 = 01
+            0x52, 0x01,   # R2 = R0 + R1
+            0x20, 0x80,   # R0 = 80
+            0x52, 0x00,   # R2 = R0 + R0
+            0x20, 0xFF,   # R0 = FF
+            0x21, 0x01,   # R1 = 01
+            0x52, 0x01,   # R2 = R0 + R1
+            0xC0, 0x00
+            ]
+    kutular[0:len(program)] = program 
+    kutular[0x80] = 0x2A
+    kutular[0x81] = 0x3A
+    kutular[0x82] = 0x4A
 
-    #print(opcode, r, xy)
-    #print(opcode, r, xy)
-    #print(opcode, r, s, t)
+    durum = "" #bu durma sebebini tutucak
+    while adim < 1000:
+        pc_eski = pc
+        ir = kutular[pc] * 256 + kutular[(pc+1) & 0xFF] ##sayılar 16lık olduğundan ilk sayının yanına 2 basamak açmak için 256 ile çarpar (20 * 100 yapmak gibi, 0x7 * 16 = 70, 0x7 * 256 = 700 )
+        pc = (pc + 2) & 0xFF #256 olursa index error verir oyüzden maskeledik
+        adim = adim + 1
 
-    if opcode == 1:
-        yazmaclar[r] = kutular[xy]
-        
-    if opcode == 2:
-        yazmaclar[r] = xy
+        opcode = ir >> 12
+        r = (ir >> 8) & 0x0F #ir >> 8 ile baştaki iki basamak (21) alındı, 2 (0010) ile 0000 arasında & yapıldı, 1 (0001) ile F (1111) arasında & yapıldı, sonuç 0000 ve 0001 oldu yani 2 basamaktan birini atıp 2.yi aldık 
+        xy = ir & 0xFF #16lık kodda XY adresini yani son 2 rakamı beraber alır
+        s = (ir >> 4) & 0x0F #16lık kodda 3. rakamı alır
+        t = ir & 0x0F #16lık kodda son rakamı alır
 
-    if opcode == 3:
-        kutular[xy] = yazmaclar[r] 
+        #print(opcode, r, xy)
+        #print(opcode, r, xy)
+        #print(opcode, r, s, t)
 
-    if opcode == 4:
-        yazmaclar[t] = yazmaclar[s]
+        if opcode == 0:
+            durum = f"INVALID INSTRUCTION at PC={pc_eski:02X}"
+            break
 
-    if opcode == 5:
-        yazmaclar[r] = (yazmaclar[s] + yazmaclar[t])
+        elif opcode == 1:
+            yazmaclar[r] = kutular[xy]
+            
+        elif opcode == 2:
+            yazmaclar[r] = xy
 
-    if opcode == 6:
-        pass
+        elif opcode == 3:
+            kutular[xy] = yazmaclar[r] 
 
-    if opcode == 7:
-        yazmaclar[r] = (yazmaclar[s] | yazmaclar[t])
+        elif opcode == 4:
+            yazmaclar[t] = yazmaclar[s]
 
-    if opcode == 8:
-        yazmaclar[r] = (yazmaclar[s] & yazmaclar[t]) #42 & 5 yapıyor yani 0010 1010 & 0000 0101 = cevabı 0000 0000
+        elif opcode == 5:
+            a = yazmaclar[s]
+            b = yazmaclar[t]
+            sonuc = (a + b) & 0xFF #0xFF ile AND yapmanın sebebi taşma olmamasını sağlamak
+            yazmaclar[r] = sonuc 
+            if a < 128 and b < 128 and sonuc >= 128:
+                print("OVERFLOW")
+            if a >= 128 and b >= 128 and sonuc < 128:
+                print("OVERFLOW")
 
-    if opcode == 9:
-        yazmaclar[r] = (yazmaclar[s] ^ yazmaclar[t])
+        elif opcode == 6:
+            pass
 
-    if opcode == 10:
-        sayac = 0
-        while sayac < t:
-            dusen = yazmaclar[r] & 1 #en sağdaki 1 biti saklar. 1 = 0001 olduğu için böyle oluyor
-            kayan = yazmaclar[r] >> 1 #bir bit sağa kaydırdık
-            yazmaclar[r] = kayan | (dusen << 7) #OR yaptık çünkü OR = birinde 1 varsa 1 der yani aldığımız 1leri yerine koymayı sağlar
-            sayac = sayac + 1
+        elif opcode == 7:
+            yazmaclar[r] = (yazmaclar[s] | yazmaclar[t])
 
-    if opcode == 11:
-        if yazmaclar[r] == yazmaclar[0]:
-            pc = xy
-        
-    if opcode == 12:
-        pass
+        elif opcode == 8:
+            yazmaclar[r] = (yazmaclar[s] & yazmaclar[t]) #42 & 5 yapıyor yani 0010 1010 & 0000 0101 = cevabı 0000 0000
 
-    if opcode == 13: #D komutu: t yazmacındaki sayıyı adres kabul edip o kutudaki veriyi r yazmacına yükler
-        yazmaclar[r] = kutular[yazmaclar[t]]
+        elif opcode == 9:
+            yazmaclar[r] = (yazmaclar[s] ^ yazmaclar[t])
 
-    if opcode == 14: #E komutu: D'nin tam tersi, t yazmacındaki sayıyı adres kabul edip o kutuya r'yi yazar
-        kutular[yazmaclar[t]] = yazmaclar[r]
+        elif opcode == 10:
+            sayac = 0
+            while sayac < t:
+                dusen = yazmaclar[r] & 1 #en sağdaki 1 biti saklar. 1 = 0001 olduğu için böyle oluyor
+                kayan = yazmaclar[r] >> 1 #bir bit sağa kaydırdık
+                yazmaclar[r] = kayan | (dusen << 7) #OR yaptık çünkü OR = birinde 1 varsa 1 der yani aldığımız 1leri yerine koymayı sağlar
+                sayac = sayac + 1
 
-    if opcode == 15: #F komutu: son rakam olan t'ye göre r yazmacını 4 farklı şekilde ekrana basar
-        deger = yazmaclar[r]
-        if t == 0: #0 ise direkt 2 haneli 16'lık (hex) yazdırır
-            print(f"{deger:02X}")
-        elif t == 1: #1 ise işaretli onluk yazar; 128 ve büyükse en soldaki bit 1'dir yani eksidir, 256 çıkarınca eksili halini buluruz
-            print(deger - 256 if deger >= 128 else deger)
-        elif t == 2: #2 ise ASCII tablosundaki harf/sembol karşılığını basar (47 -> '/' gibi)
-            print(chr(deger))
-        elif t == 3: #3 ise 8 bitlik kayan noktalı sayıya çevirir
-            isaret = -1 if (deger >> 7) else 1 #7 bit sağa kaydırınca en soldaki işaret biti kalır; 1 ise -1, 0 ise +1
-            us = ((deger >> 4) & 7) - 4 #4 bit kaydırıp 7 (0111) ile & yaparak ortadaki 3 bitlik üssü aldık, excess-4 olduğu için 4 çıkardık
-            mantis = (deger & 15) / 16 #15 (0000 1111) ile & yaparak en sağdaki 4 bitlik mantisi aldık, taban noktası en solda olduğu için 16'ya böldük
-            print(0.0 if mantis == 0 else isaret * mantis * (2 ** us)) #mantis 0 ise -0.0 çıkmasın diye direkt 0.0 basar, değilse formülle hesaplar
+        elif opcode == 11:
+            if yazmaclar[r] == yazmaclar[0]:
+                pc = xy
+            
+        elif opcode == 12:
+            durum = f"HALT at PC={pc_eski:02X}"
+            break
 
-print(yazmaclar)
-print(kutular[0x81])
+        elif opcode == 13: #D komutu: t yazmacındaki sayıyı adres kabul edip o kutudaki veriyi r yazmacına yükler
+            yazmaclar[r] = kutular[yazmaclar[t]]
+
+        elif opcode == 14: #E komutu: D'nin tam tersi, t yazmacındaki sayıyı adres kabul edip o kutuya r'yi yazar
+            kutular[yazmaclar[t]] = yazmaclar[r]
+
+        elif opcode == 15: #F komutu: son rakam olan t'ye göre r yazmacını 4 farklı şekilde ekrana basar
+            deger = yazmaclar[r]
+            if t == 0: #0 ise direkt 2 haneli 16'lık (hex) yazdırır
+                print(f"{deger:02X}")
+            elif t == 1: #1 ise işaretli onluk yazar; 128 ve büyükse en soldaki bit 1'dir yani eksidir, 256 çıkarınca eksili halini buluruz
+                print(deger - 256 if deger >= 128 else deger)
+            elif t == 2: #2 ise ASCII tablosundaki harf/sembol karşılığını basar (47 -> '/' gibi)
+                print(chr(deger))
+            elif t == 3: #3 ise 8 bitlik kayan noktalı sayıya çevirir
+                isaret = -1 if (deger >> 7) else 1 #7 bit sağa kaydırınca en soldaki işaret biti kalır; 1 ise -1, 0 ise +1
+                us = ((deger >> 4) & 7) - 4 #4 bit kaydırıp 7 (0111) ile & yaparak ortadaki 3 bitlik üssü aldık, excess-4 olduğu için 4 çıkardık
+                mantis = (deger & 15) / 16 #15 (0000 1111) ile & yaparak en sağdaki 4 bitlik mantisi aldık, taban noktası en solda olduğu için 16'ya böldük
+                print(0.0 if mantis == 0 else isaret * mantis * (2 ** us)) #mantis 0 ise -0.0 çıkmasın diye direkt 0.0 basar, değilse formülle hesaplar
+
+    else:
+        durum = "STEP LIMIT REACHED"
+
+    print(durum)
+    print(yazmaclar)
+    print(kutular[0x81])
+
+calistir([])
