@@ -1,3 +1,45 @@
+def ters_cevir(opcode, r, s, t, xy): #disassembler, makine kodunu okunabilir hale çevirme aşaması
+    if opcode == 1:
+        return f"LOAD R{r:X} <- [{xy:02X}]"
+    if opcode == 2:
+        return f"LOAD R{r:X} <- {xy:02X}"
+    if opcode == 3:
+        return f"STORE [{xy:02X}] <- R{r:X}"
+    if opcode == 4:
+        return f"MOVE R{t:X} <- R{s:X}"
+    if opcode == 5:
+        return f"ADD R{r:X} <- R{s:X} + R{t:X}"
+    if opcode == 6:
+        return f"ADD R{r:X} <- R{s:X} + R{t:X}"
+    if opcode == 7:
+        return f"OR R{r} <- R{s} | R{t}"
+    if opcode == 8:
+        return f"AND R{r} <- R{s} & R{t}"
+    if opcode == 9:
+        return f"XOR R{r} <- R{s} ^ R{t}"
+    if opcode == 10:
+        return f"ROTATE R{r} by {t}"
+    if opcode == 11:
+        if r == 0:
+            return f"JUMP {xy:02X}"
+        return f"JUMP {xy:02X} if R{r:X} = R0"
+    if opcode == 12:
+        return "HALT"
+    if opcode == 13:
+        return f"LOAD R{r:X} <- [R{t:X}]"
+    if opcode == 14:
+        return f"STORE [R{t:X}] <- R{r:X}"
+    if opcode == 15:
+        if t == 0:
+            return f"OUT R{r} as hex"
+        if t == 1:
+            return f"OUT R{r} as signed"
+        if t == 2:
+            return f"OUT R{r} as ASCII"
+        if t == 3:
+            return f"OUT R{r:X} as float"
+    return "?"
+
 def calistir(kutular):
 
     yazmaclar = [0] * 16
@@ -42,6 +84,7 @@ def calistir(kutular):
     kutular[0x82] = 0x4A
 
     durum = "" #bu durma sebebini tutucak
+    cikti = [] #bu trace ve final state aşamalarını ayırmayı sağlayacak, sonuçları direkt  yazdırmak yerine listede toplayıp en son listeyi yazdırıcaz
     while adim < 1000:
         pc_eski = pc
         ir = kutular[pc] * 256 + kutular[(pc+1) & 0xFF] ##sayılar 16lık olduğundan ilk sayının yanına 2 basamak açmak için 256 ile çarpar (20 * 100 yapmak gibi, 0x7 * 16 = 70, 0x7 * 256 = 700 )
@@ -54,9 +97,7 @@ def calistir(kutular):
         s = (ir >> 4) & 0x0F #16lık kodda 3. rakamı alır
         t = ir & 0x0F #16lık kodda son rakamı alır
 
-        #print(opcode, r, xy)
-        #print(opcode, r, xy)
-        #print(opcode, r, s, t)
+        print(ters_cevir(opcode, r, s, t, xy))
 
         if opcode == 0:
             durum = f"INVALID INSTRUCTION at PC={pc_eski:02X}"
@@ -115,25 +156,28 @@ def calistir(kutular):
         elif opcode == 13: #D komutu: t yazmacındaki sayıyı adres kabul edip o kutudaki veriyi r yazmacına yükler
             yazmaclar[r] = kutular[yazmaclar[t]]
 
-        elif opcode == 14: #E komutu: D'nin tam tersi, t yazmacındaki sayıyı adres kabul edip o kutuya r'yi yazar
+        elif opcode == 14: #E komutu: D'nin tersi, t yazmacındaki sayıyı adres kabul edip o kutuya r'yi yazar
             kutular[yazmaclar[t]] = yazmaclar[r]
 
         elif opcode == 15: #F komutu: son rakam olan t'ye göre r yazmacını 4 farklı şekilde ekrana basar
             deger = yazmaclar[r]
-            if t == 0: #0 ise direkt 2 haneli 16'lık (hex) yazdırır
-                print(f"{deger:02X}")
-            elif t == 1: #1 ise işaretli onluk yazar; 128 ve büyükse en soldaki bit 1'dir yani eksidir, 256 çıkarınca eksili halini buluruz
-                print(deger - 256 if deger >= 128 else deger)
-            elif t == 2: #2 ise ASCII tablosundaki harf/sembol karşılığını basar (47 -> '/' gibi)
-                print(chr(deger))
-            elif t == 3: #3 ise 8 bitlik kayan noktalı sayıya çevirir
+            if t == 0: #0sa 2 haneli 16'lık yazdırır
+                cikti.append(f"{deger:02X}")
+            elif t == 1: #1se işaretli onluk yazar. 128 ve büyükse en soldaki bit 1'dir yani eksidir, 256 çıkarınca eksili halini buluyoruz
+                cikti.append(deger - 256 if deger >= 128 else deger)
+            elif t == 2: #2 ise ASCII tablosundaki harf/sembol karşılığını basar (47 = / gibi)
+                cikti.append(chr(deger))
+            elif t == 3: #3se 8 bitlik kayan noktalı sayıya çevirir
                 isaret = -1 if (deger >> 7) else 1 #7 bit sağa kaydırınca en soldaki işaret biti kalır; 1 ise -1, 0 ise +1
                 us = ((deger >> 4) & 7) - 4 #4 bit kaydırıp 7 (0111) ile & yaparak ortadaki 3 bitlik üssü aldık, excess-4 olduğu için 4 çıkardık
                 mantis = (deger & 15) / 16 #15 (0000 1111) ile & yaparak en sağdaki 4 bitlik mantisi aldık, taban noktası en solda olduğu için 16'ya böldük
-                print(0.0 if mantis == 0 else isaret * mantis * (2 ** us)) #mantis 0 ise -0.0 çıkmasın diye direkt 0.0 basar, değilse formülle hesaplar
+                cikti.append(0.0 if mantis == 0 else isaret * mantis * (2 ** us)) #mantis 0 ise -0.0 çıkmasın diye direkt 0.0 basar, değilse formülle hesaplar
 
     else:
         durum = "STEP LIMIT REACHED"
+
+    for satir in cikti:
+        print(satir)
 
     print(durum)
     print(yazmaclar)
