@@ -1,29 +1,29 @@
-class Memory:
+class Bellek:
     def __init__(self):
-        self.size = 256
-        self.cells = [0] * self.size
+        self.boyut = 256
+        self.kutular = [0] * self.boyut
 
-    def is_valid_address(self, address):
-        return isinstance(address, int) and 0 <= address < self.size
+    def adres_kontrol(self, adres):
+        return isinstance(adres, int) and 0 <= adres < self.boyut
 
-    def is_valid_value(self, value):
-        return isinstance(value, int) and 0 <= value <= 255
+    def deger_kontrol(self, deger):
+        return isinstance(deger, int) and 0 <= deger <= 255
 
-    def read(self, address):
-        if not self.is_valid_address(address):
-            raise ValueError("Invalid memory address")
+    def oku(self, adres):
+        if not self.adres_kontrol(adres):
+            raise ValueError("Gecersiz bellek adresi")
 
-        return self.cells[address]
+        return self.kutular[adres]
 
-    def write(self, address, value):
-        if not self.is_valid_address(address):
-            raise ValueError("Invalid memory address")
+    def yaz(self, adres, deger):
+        if not self.adres_kontrol(adres):
+            raise ValueError("Gecersiz bellek adresi")
 
-        if not self.is_valid_value(value):
-            raise ValueError("Invalid memory value")
+        if not self.deger_kontrol(deger):
+            raise ValueError("Gecersiz bellek degeri")
 
-        self.cells[address] = value
+        self.kutular[adres] = deger
 
-    def reset(self):
-        for i in range(self.size):
-            self.cells[i] = 0
+    def sifirla(self):
+        for i in range(self.boyut):
+            self.kutular[i] = 0
