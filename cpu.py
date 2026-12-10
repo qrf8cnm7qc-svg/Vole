@@ -12,13 +12,13 @@ def ters_cevir(opcode, r, s, t, xy): #disassembler, makine kodunu okunabilir hal
     if opcode == 6:
         return f"ADD R{r:X} <- R{s:X} + R{t:X}"
     if opcode == 7:
-        return f"OR R{r} <- R{s} | R{t}"
+        return f"OR R{r:X} <- R{s:X} | R{t:X}"
     if opcode == 8:
-        return f"AND R{r} <- R{s} & R{t}"
+        return f"AND R{r:X} <- R{s:X} & R{t:X}"
     if opcode == 9:
-        return f"XOR R{r} <- R{s} ^ R{t}"
+        return f"XOR R{r:X} <- R{s:X} ^ R{t:X}"
     if opcode == 10:
-        return f"ROTATE R{r} by {t}"
+        return f"ROTATE R{r:X} by {t:X}"
     if opcode == 11:
         if r == 0:
             return f"JUMP {xy:02X}"
@@ -31,11 +31,11 @@ def ters_cevir(opcode, r, s, t, xy): #disassembler, makine kodunu okunabilir hal
         return f"STORE [R{t:X}] <- R{r:X}"
     if opcode == 15:
         if t == 0:
-            return f"OUT R{r} as hex"
+            return f"OUT R{r:X} as hex"
         if t == 1:
-            return f"OUT R{r} as signed"
+            return f"OUT R{r:X} as signed"
         if t == 2:
-            return f"OUT R{r} as ASCII"
+            return f"OUT R{r:X} as ASCII"
         if t == 3:
             return f"OUT R{r:X} as float"
     return "?"
@@ -85,7 +85,9 @@ def calistir(kutular):
 
     durum = "" #bu durma sebebini tutucak
     cikti = [] #bu trace ve final state aşamalarını ayırmayı sağlayacak, sonuçları direkt  yazdırmak yerine listede toplayıp en son listeyi yazdırıcaz
+    iz = [] #izleme satırlarının listesi, program bitince sırası ile yazdırıcaz
     while adim < 1000:
+        etki = "" #her trace satırında neyin değiştiğini en sağ kısımda göstericek (EFFECT)
         pc_eski = pc
         ir = kutular[pc] * 256 + kutular[(pc+1) & 0xFF] ##sayılar 16lık olduğundan ilk sayının yanına 2 basamak açmak için 256 ile çarpar (20 * 100 yapmak gibi, 0x7 * 16 = 70, 0x7 * 256 = 700 )
         pc = (pc + 2) & 0xFF #256 olursa index error verir oyüzden maskeledik
@@ -97,7 +99,7 @@ def calistir(kutular):
         s = (ir >> 4) & 0x0F #16lık kodda 3. rakamı alır
         t = ir & 0x0F #16lık kodda son rakamı alır
 
-        print(ters_cevir(opcode, r, s, t, xy))
+        metin = (ters_cevir(opcode, r, s, t, xy))
 
         if opcode == 0:
             durum = f"INVALID INSTRUCTION at PC={pc_eski:02X}"
@@ -105,37 +107,45 @@ def calistir(kutular):
 
         elif opcode == 1:
             yazmaclar[r] = kutular[xy]
+            etki = f"R{r:X}={kutular[xy]:02X}"
             
         elif opcode == 2:
             yazmaclar[r] = xy
+            etki = f"R{r:X}={yazmaclar[r]:02X}"
 
         elif opcode == 3:
             kutular[xy] = yazmaclar[r] 
+            etki = f"[{xy:02X}]={kutular[xy]:02X}"
 
         elif opcode == 4:
             yazmaclar[t] = yazmaclar[s]
+            etki = f"R{t:X}={yazmaclar[s]:02X}"
 
         elif opcode == 5:
             a = yazmaclar[s]
             b = yazmaclar[t]
             sonuc = (a + b) & 0xFF #0xFF ile AND yapmanın sebebi taşma olmamasını sağlamak
             yazmaclar[r] = sonuc 
+            etki = f"R{r:X}={sonuc:02X}"
             if a < 128 and b < 128 and sonuc >= 128:
-                print("OVERFLOW")
+                etki = etki + " OVERFLOW"
             if a >= 128 and b >= 128 and sonuc < 128:
-                print("OVERFLOW")
+                etki = etki + " OVERFLOW"
 
         elif opcode == 6:
-            pass
+            pass #eklenicek
 
-        elif opcode == 7:
+        elif opcode == 7: 
             yazmaclar[r] = (yazmaclar[s] | yazmaclar[t])
+            etki = f"R{r:X}={yazmaclar[r]:02X}"
 
         elif opcode == 8:
             yazmaclar[r] = (yazmaclar[s] & yazmaclar[t]) #42 & 5 yapıyor yani 0010 1010 & 0000 0101 = cevabı 0000 0000
+            etki = f"R{r:X}={yazmaclar[r]:02X}"
 
         elif opcode == 9:
             yazmaclar[r] = (yazmaclar[s] ^ yazmaclar[t])
+            etki = f"R{r:X}={yazmaclar[r]:02X}"
 
         elif opcode == 10:
             sayac = 0
@@ -144,20 +154,25 @@ def calistir(kutular):
                 kayan = yazmaclar[r] >> 1 #bir bit sağa kaydırdık
                 yazmaclar[r] = kayan | (dusen << 7) #OR yaptık çünkü OR = birinde 1 varsa 1 der yani aldığımız 1leri yerine koymayı sağlar
                 sayac = sayac + 1
+            etki = f"R{r:X}={yazmaclar[r]:02X}"
 
         elif opcode == 11:
             if yazmaclar[r] == yazmaclar[0]:
                 pc = xy
+                etki = f"PC={xy:02X}"
             
         elif opcode == 12:
-            durum = f"HALT at PC={pc_eski:02X}"
+            durum = f"HALT at PC={pc_eski:02X}" #burası sonradan FINAL STATE'e gidicek
+            iz.append(f"  {adim:4} {pc_eski:02X} {ir:04X} {metin:<22}".rstrip())
             break
 
         elif opcode == 13: #D komutu: t yazmacındaki sayıyı adres kabul edip o kutudaki veriyi r yazmacına yükler
             yazmaclar[r] = kutular[yazmaclar[t]]
+            etki = f"R{r:X}={yazmaclar[r]:02X}"
 
         elif opcode == 14: #E komutu: D'nin tersi, t yazmacındaki sayıyı adres kabul edip o kutuya r'yi yazar
             kutular[yazmaclar[t]] = yazmaclar[r]
+            etki = f"[{yazmaclar[t]:02X}]={yazmaclar[r]:02X}"
 
         elif opcode == 15: #F komutu: son rakam olan t'ye göre r yazmacını 4 farklı şekilde ekrana basar
             deger = yazmaclar[r]
@@ -172,6 +187,11 @@ def calistir(kutular):
                 us = ((deger >> 4) & 7) - 4 #4 bit kaydırıp 7 (0111) ile & yaparak ortadaki 3 bitlik üssü aldık, excess-4 olduğu için 4 çıkardık
                 mantis = (deger & 15) / 16 #15 (0000 1111) ile & yaparak en sağdaki 4 bitlik mantisi aldık, taban noktası en solda olduğu için 16'ya böldük
                 cikti.append(0.0 if mantis == 0 else isaret * mantis * (2 ** us)) #mantis 0 ise -0.0 çıkmasın diye direkt 0.0 basar, değilse formülle hesaplar
+            if t in (0, 1, 2, 3):
+                etki = f"output: {cikti[-1]}" #cikti[-1] = cikti listesindeki en son elemanı (yeni eklenen elemanı) getir
+
+        iz.append(f"  {adim:4} {pc_eski:02X} {ir:04X} {metin:<22}{etki}".rstrip()) #bir trace satırı oluşturup iz listesine ekliyor
+        # metin:<22 ile etkiyi yazdırmadan önce toplam karakter sayısını 22 yapıp etki kısmının hepsinin hizada olmasını sağlıyoruz, .rstrip ile de sağda arta kalan boşlukları temizliyoruz
 
     else:
         durum = "STEP LIMIT REACHED"
@@ -179,6 +199,7 @@ def calistir(kutular):
     for satir in cikti:
         print(satir)
 
+    for satir in iz: print(satir)
     print(durum)
     print(yazmaclar)
     print(kutular[0x81])
