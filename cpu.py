@@ -41,9 +41,9 @@ def ters_cevir(opcode, r, s, t, xy): #disassembler, makine kodunu okunabilir hal
     return "?"
 
 def calistir(kutular, baslangic, iz_ac):
-
+    # iz_ac: --trace yazıldıysa true değerini alıcak, vole.py göndericek, true ise vole.py hangi komutların hangi sırayla uygulandığını gösteren izleme tablosunu göstericek
     yazmaclar = [0] * 16
-    pc = baslangic
+    pc = baslangic #ilk komut vole.py'nin gönderdiği baslangic'tan okunur
     adim = 0
     durum = "" #bu durma sebebini tutucak
     cikti = [] #bu trace ve final state aşamalarını ayırmayı sağlayacak, sonuçları direkt  yazdırmak yerine listede toplayıp en son listeyi yazdırıcaz
@@ -158,4 +158,4 @@ def calistir(kutular, baslangic, iz_ac):
     else:
         durum = "STEP LIMIT REACHED"
 
-    return cikti, iz, durum, yazmaclar
+    return cikti, iz, durum, yazmaclar #yazdırma vole.py ile olucak, sadece fonksiyonun değerini döndürüyoruz
