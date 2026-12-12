@@ -40,49 +40,11 @@ def ters_cevir(opcode, r, s, t, xy): #disassembler, makine kodunu okunabilir hal
             return f"OUT R{r:X} as float"
     return "?"
 
-def calistir(kutular):
+def calistir(kutular, baslangic, iz_ac):
 
     yazmaclar = [0] * 16
-    pc = 0
+    pc = baslangic
     adim = 0
-    kutular = [0] * 256 ##sayıları 16lık yazdırır, bunlar adresler
-    program = [0x10, 0x80,
-            0x21, 0x05,
-            0x31, 0x80,
-            0x40, 0x02,
-            0x53, 0x01,
-            0x64, 0x01,
-            0x75, 0x01,
-            0x86, 0x01,
-            0x97, 0x01,
-            0xA0, 0X03,
-            0x40, 0x08,
-            0xB8, 0x1A,
-            0x29, 0x63,
-            0xDA, 0x01,
-            0x2B, 0x85,  # RB yazmacina 85 adresini yukle
-            0xE3, 0x0B,  # R3 degerini (2F) adresi RB'de olan kutuya (kutular[0x85]) yaz
-            0xF3, 0x00,  # R3'u hex yazdir -> 2F
-            0xF3, 0x01,  # R3'u isaretli onluk yazdir -> 47
-            0xF3, 0x02,  # R3'u ASCII yazdir -> /
-            0xF3, 0x03,  # R3'u kayan noktali yazdir -> 0.234375 
-            
-            #overflow testleri
-            0x20, 0x7F,   # R0 = 7F
-            0x21, 0x01,   # R1 = 01
-            0x52, 0x01,   # R2 = R0 + R1
-            0x20, 0x80,   # R0 = 80
-            0x52, 0x00,   # R2 = R0 + R0
-            0x20, 0xFF,   # R0 = FF
-            0x21, 0x01,   # R1 = 01
-            0x52, 0x01,   # R2 = R0 + R1
-            0xC0, 0x00
-            ]
-    kutular[0:len(program)] = program 
-    kutular[0x80] = 0x2A
-    kutular[0x81] = 0x3A
-    kutular[0x82] = 0x4A
-
     durum = "" #bu durma sebebini tutucak
     cikti = [] #bu trace ve final state aşamalarını ayırmayı sağlayacak, sonuçları direkt  yazdırmak yerine listede toplayıp en son listeyi yazdırıcaz
     iz = [] #izleme satırlarının listesi, program bitince sırası ile yazdırıcaz
@@ -162,7 +124,7 @@ def calistir(kutular):
                 etki = f"PC={xy:02X}"
             
         elif opcode == 12:
-            durum = f"HALT at PC={pc_eski:02X}" #burası sonradan FINAL STATE'e gidicek
+            durum = f"HALT at PC={pc_eski:02X} after {adim} steps" #burası sonradan FINAL STATE'e gidicek
             iz.append(f"  {adim:4} {pc_eski:02X} {ir:04X} {metin:<22}".rstrip())
             break
 
@@ -196,12 +158,4 @@ def calistir(kutular):
     else:
         durum = "STEP LIMIT REACHED"
 
-    for satir in cikti:
-        print(satir)
-
-    for satir in iz: print(satir)
-    print(durum)
-    print(yazmaclar)
-    print(kutular[0x81])
-
-calistir([])
+    return cikti, iz, durum, yazmaclar
