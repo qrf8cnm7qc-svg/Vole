@@ -1,4 +1,5 @@
 import argparse
+import os
 
 
 def parametreleri_al():
@@ -7,8 +8,8 @@ def parametreleri_al():
     )
 
     ayristirici.add_argument("program")
-    ayristirici.add_argument("--trace", action="store_true")
-    ayristirici.add_argument("--start", default="00")
+    ayristirici.add_argument("--trace", dest="iz_ac", action="store_true")
+    ayristirici.add_argument("--start", dest="baslangic", default="00")
 
     return ayristirici.parse_args()
 
@@ -24,12 +25,26 @@ def baslangic_kontrol(adres):
     return True
 
 
+def dosya_kontrol(dosya):
+    return os.path.isfile(dosya)
+
+
 def ana():
     parametreler = parametreleri_al()
 
-    if not baslangic_kontrol(parametreler.start):
+    if not baslangic_kontrol(parametreler.baslangic):
         print("Invalid start address")
         return
+
+    if not dosya_kontrol(parametreler.program):
+        print("Program file not found")
+        return
+
+    baslangic = int(parametreler.baslangic, 16)
+    iz_ac = parametreler.iz_ac
+    program = parametreler.program
+
+    return program, baslangic, iz_ac
 
 
 if __name__ == "__main__":
