@@ -27,3 +27,34 @@ class Bellek:
     def sifirla(self):
         for i in range(self.boyut):
             self.kutular[i] = 0
+
+
+def yukle(kutular, adres):
+    return kutular[adres]
+
+
+def kaydet(kutular, adres, deger):
+    kutular[adres] = deger
+
+
+def sabit_yukle(xy):
+    return xy
+
+
+def cikti_hazirla(deger, t):
+    if t == 0:
+        return f"{deger:02X}"
+
+    elif t == 1:
+        if deger >= 128:
+            return deger - 256
+        return deger
+
+    elif t == 2:
+        return chr(deger)
+
+    elif t == 3:
+        from float8 import coz
+        return coz(deger)
+
+    return None
