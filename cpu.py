@@ -1,3 +1,5 @@
+from memory import yukle, kaydet, sabit_yukle, cikti_hazirla #işlem komutlarının memory.py'deki kısımları
+
 def ters_cevir(opcode, r, s, t, xy): #disassembler, makine kodunu okunabilir hale çevirme aşaması
     if opcode == 1:
         return f"LOAD R{r:X} <- [{xy:02X}]"
@@ -68,15 +70,15 @@ def calistir(kutular, baslangic, iz_ac):
             break
 
         elif opcode == 1:
-            yazmaclar[r] = kutular[xy]
+            yazmaclar[r] = yukle(kutular, xy)
             etki = f"R{r:X}={kutular[xy]:02X}"
             
         elif opcode == 2:
-            yazmaclar[r] = xy
+            yazmaclar[r] = sabit_yukle(xy)
             etki = f"R{r:X}={yazmaclar[r]:02X}"
 
         elif opcode == 3:
-            kutular[xy] = yazmaclar[r] 
+            kaydet(kutular, xy, yazmaclar[r])
             etki = f"[{xy:02X}]={kutular[xy]:02X}"
 
         elif opcode == 4:
@@ -129,21 +131,17 @@ def calistir(kutular, baslangic, iz_ac):
             break
 
         elif opcode == 13: #D komutu: t yazmacındaki sayıyı adres kabul edip o kutudaki veriyi r yazmacına yükler
-            yazmaclar[r] = kutular[yazmaclar[t]]
+            yazmaclar[r] = yukle(kutular, yazmaclar[t])
             etki = f"R{r:X}={yazmaclar[r]:02X}"
 
         elif opcode == 14: #E komutu: D'nin tersi, t yazmacındaki sayıyı adres kabul edip o kutuya r'yi yazar
-            kutular[yazmaclar[t]] = yazmaclar[r]
+            kaydet(kutular, yazmaclar[t], yazmaclar[r])
             etki = f"[{yazmaclar[t]:02X}]={yazmaclar[r]:02X}"
 
         elif opcode == 15: #F komutu: son rakam olan t'ye göre r yazmacını 4 farklı şekilde ekrana basar
             deger = yazmaclar[r]
-            if t == 0: #0sa 2 haneli 16'lık yazdırır
-                cikti.append(f"{deger:02X}")
-            elif t == 1: #1se işaretli onluk yazar. 128 ve büyükse en soldaki bit 1'dir yani eksidir, 256 çıkarınca eksili halini buluyoruz
-                cikti.append(deger - 256 if deger >= 128 else deger)
-            elif t == 2: #2 ise ASCII tablosundaki harf/sembol karşılığını basar (47 = / gibi)
-                cikti.append(chr(deger))
+            if t in (0,1,2): #3 sonradan değiştirilicek 
+                cikti.append(cikti_hazirla(deger, t))
             elif t == 3: #3se 8 bitlik kayan noktalı sayıya çevirir
                 isaret = -1 if (deger >> 7) else 1 #7 bit sağa kaydırınca en soldaki işaret biti kalır; 1 ise -1, 0 ise +1
                 us = ((deger >> 4) & 7) - 4 #4 bit kaydırıp 7 (0111) ile & yaparak ortadaki 3 bitlik üssü aldık, excess-4 olduğu için 4 çıkardık
