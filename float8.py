@@ -3,6 +3,12 @@ def parcala(bayt):
     us = ((bayt>>4)&0b0111) - 4
     mantis = bayt & 0b00001111
     return isaret, us, mantis
+
+def coz(bayt):
+    isaret, us, mantis = parcala(bayt)
+    deger = (mantis / 16) * (2 ** us)
+    return -deger if isaret == 1 and mantis != 0 else deger
+
 def topla(bayt1, bayt2):
     isaret1, us1, mantis1 = parcala(bayt1)
     isaret2, us2, mantis2 = parcala(bayt2)
