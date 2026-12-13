@@ -1,4 +1,5 @@
 from memory import yukle, kaydet, sabit_yukle, cikti_hazirla #işlem komutlarının memory.py'deki kısımları
+from float8 import topla 
 
 def ters_cevir(opcode, r, s, t, xy): #disassembler, makine kodunu okunabilir hale çevirme aşaması
     if opcode == 0:
@@ -98,14 +99,18 @@ def calistir(kutular, baslangic, iz_ac):
                 etki = etki + " OVERFLOW"
 
         elif opcode == 6:
-            pass #eklenicek
+            try:
+                yazmaclar[r] = topla(yazmaclar[s], yazmaclar[t])
+                etki = f"R{r:X}={yazmaclar[r]:02X}"
+            except OverflowError:
+                durum = "FLOAT OVERFLOW"
 
         elif opcode == 7: 
             yazmaclar[r] = (yazmaclar[s] | yazmaclar[t])
             etki = f"R{r:X}={yazmaclar[r]:02X}"
 
         elif opcode == 8:
-            yazmaclar[r] = (yazmaclar[s] & yazmaclar[t]) #42 & 5 yapıyor yani 0010 1010 & 0000 0101 = cevabı 0000 0000
+            yazmaclar[r] = (yazmaclar[s] & yazmaclar[t])
             etki = f"R{r:X}={yazmaclar[r]:02X}"
 
         elif opcode == 9:
@@ -117,7 +122,7 @@ def calistir(kutular, baslangic, iz_ac):
             while sayac < t:
                 dusen = yazmaclar[r] & 1 #en sağdaki 1 biti saklar. 1 = 0001 olduğu için böyle oluyor
                 kayan = yazmaclar[r] >> 1 #bir bit sağa kaydırdık
-                yazmaclar[r] = kayan | (dusen << 7) #OR yaptık çünkü OR = birinde 1 varsa 1 der yani aldığımız 1leri yerine koymayı sağlar
+                yazmaclar[r] = kayan | (dusen << 7) #OR yaptık çünkü OR = birinde 1 varsa 1 der yani aldığımız 1'leri yerine koymayı sağlar
                 sayac = sayac + 1
             etki = f"R{r:X}={yazmaclar[r]:02X}"
 
@@ -139,14 +144,8 @@ def calistir(kutular, baslangic, iz_ac):
 
         elif opcode == 15: #F komutu: son rakam olan t'ye göre r yazmacını 4 farklı şekilde ekrana basar
             deger = yazmaclar[r]
-            if t in (0,1,2): #3 sonradan değiştirilicek 
+            if t in (0,1,2,3):
                 cikti.append(cikti_hazirla(deger, t))
-            elif t == 3: #3se 8 bitlik kayan noktalı sayıya çevirir
-                isaret = -1 if (deger >> 7) else 1 #7 bit sağa kaydırınca en soldaki işaret biti kalır; 1 ise -1, 0 ise +1
-                us = ((deger >> 4) & 7) - 4 #4 bit kaydırıp 7 (0111) ile & yaparak ortadaki 3 bitlik üssü aldık, excess-4 olduğu için 4 çıkardık
-                mantis = (deger & 15) / 16 #15 (0000 1111) ile & yaparak en sağdaki 4 bitlik mantisi aldık, taban noktası en solda olduğu için 16'ya böldük
-                cikti.append(0.0 if mantis == 0 else isaret * mantis * (2 ** us)) #mantis 0 ise -0.0 çıkmasın diye direkt 0.0 basar, değilse formülle hesaplar
-            if t in (0, 1, 2, 3):
                 etki = f"output: {cikti[-1]}" #cikti[-1] = cikti listesindeki en son elemanı (yeni eklenen elemanı) getir
 
         if iz_ac:
@@ -155,7 +154,7 @@ def calistir(kutular, baslangic, iz_ac):
             #kullanıcı terminale --trace yazdığında iz_ac değişkeni false'tan true'ya döner, bu satır ile de sadece iz_ac doğru değerini aldığında trace yazdırılır. yani sadece --trace komutu girildiğinde trace yazdırılıyor.
 
         if durum != "":
-            break #opcode 0 ve C olduğunda ayrı ayrı break yapmak yerine burda tek seferde break yapıyoruz. durum değişkeninin "" halinden değiştiği tek satırlar opcode'un 0 ve C olduğu satırlar
+            break #opcode 0 C ve 6'da overflow olduğunda ayrı ayrı break yapmak yerine burda tek seferde break yapıyoruz. durum değişkeninin "" halinden değiştiği tek satırlar opcode'un 0 C ve 6'nın overflow olduğu satırlar
 
     else:
         durum = "STEP LIMIT REACHED"
