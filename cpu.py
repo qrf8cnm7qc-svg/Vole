@@ -1,6 +1,8 @@
 from memory import yukle, kaydet, sabit_yukle, cikti_hazirla #işlem komutlarının memory.py'deki kısımları
 
 def ters_cevir(opcode, r, s, t, xy): #disassembler, makine kodunu okunabilir hale çevirme aşaması
+    if opcode == 0:
+        return "INVALID"
     if opcode == 1:
         return f"LOAD R{r:X} <- [{xy:02X}]"
     if opcode == 2:
@@ -67,7 +69,6 @@ def calistir(kutular, baslangic, iz_ac):
 
         if opcode == 0:
             durum = f"INVALID INSTRUCTION at PC={pc_eski:02X}"
-            break
 
         elif opcode == 1:
             yazmaclar[r] = yukle(kutular, xy)
@@ -127,8 +128,6 @@ def calistir(kutular, baslangic, iz_ac):
             
         elif opcode == 12:
             durum = f"HALT at PC={pc_eski:02X} after {adim} steps" #burası sonradan FINAL STATE'e gidicek
-            iz.append(f"  {adim:4} {pc_eski:02X} {ir:04X} {metin:<22}".rstrip())
-            break
 
         elif opcode == 13: #D komutu: t yazmacındaki sayıyı adres kabul edip o kutudaki veriyi r yazmacına yükler
             yazmaclar[r] = yukle(kutular, yazmaclar[t])
@@ -150,8 +149,13 @@ def calistir(kutular, baslangic, iz_ac):
             if t in (0, 1, 2, 3):
                 etki = f"output: {cikti[-1]}" #cikti[-1] = cikti listesindeki en son elemanı (yeni eklenen elemanı) getir
 
-        iz.append(f"  {adim:4} {pc_eski:02X} {ir:04X} {metin:<22}{etki}".rstrip()) #bir trace satırı oluşturup iz listesine ekliyor
-        # metin:<22 ile etkiyi yazdırmadan önce toplam karakter sayısını 22 yapıp etki kısmının hepsinin hizada olmasını sağlıyoruz, .rstrip ile de sağda arta kalan boşlukları temizliyoruz
+        if iz_ac:
+            iz.append(f"  {adim:4} {pc_eski:02X} {ir:04X}  {metin:<23}{etki}".rstrip()) #bir trace satırı oluşturup iz listesine ekliyor
+            # metin:<23 ile etkiyi yazdırmadan önce toplam karakter sayısını 23 yapıp etki kısmının hepsinin hizada olmasını sağlıyoruz, .rstrip ile de sağda arta kalan boşlukları temizliyoruz
+            #kullanıcı terminale --trace yazdığında iz_ac değişkeni false'tan true'ya döner, bu satır ile de sadece iz_ac doğru değerini aldığında trace yazdırılır. yani sadece --trace komutu girildiğinde trace yazdırılıyor.
+
+        if durum != "":
+            break #opcode 0 ve C olduğunda ayrı ayrı break yapmak yerine burda tek seferde break yapıyoruz. durum değişkeninin "" halinden değiştiği tek satırlar opcode'un 0 ve C olduğu satırlar
 
     else:
         durum = "STEP LIMIT REACHED"
