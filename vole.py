@@ -11,8 +11,8 @@ def parametreleri_al():
 
     ayristirici.add_argument("program")
     ayristirici.add_argument("--trace", dest="iz_ac", action="store_true")
-    ayristirici.add_argument("--start", dest="baslangic", default="00")
-
+    ayristirici.add_argument("--start", dest="baslangic", nargs="?", const="00", default="00")
+    
     return ayristirici.parse_args()
 
 
