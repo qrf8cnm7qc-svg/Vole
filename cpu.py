@@ -93,7 +93,7 @@ def calistir(kutular, baslangic, iz_ac):
             sonuc = (a + b) & 0xFF #0xFF ile AND yapmanın sebebi taşma olmamasını sağlamak
             yazmaclar[r] = sonuc 
             etki = f"R{r:X}={sonuc:02X}"
-            if a < 128 and b < 128 and sonuc >= 128:
+            if a < 128 and b < 128 and sonuc >= 128: #iki toplamın işareti aynı ama sonucun işareti farklıysa overflow olur, onu kontrol ediyoruz
                 etki = etki + " OVERFLOW"
             if a >= 128 and b >= 128 and sonuc < 128:
                 etki = etki + " OVERFLOW"
@@ -103,7 +103,7 @@ def calistir(kutular, baslangic, iz_ac):
                 yazmaclar[r] = topla(yazmaclar[s], yazmaclar[t])
                 etki = f"R{r:X}={yazmaclar[r]:02X}"
             except OverflowError:
-                durum = "FLOAT OVERFLOW"
+                durum = f"FLOAT OVERFLOW at PC={pc_eski:02X}"
 
         elif opcode == 7: 
             yazmaclar[r] = (yazmaclar[s] | yazmaclar[t])
@@ -157,6 +157,6 @@ def calistir(kutular, baslangic, iz_ac):
             break #opcode 0 C ve 6'da overflow olduğunda ayrı ayrı break yapmak yerine burda tek seferde break yapıyoruz. durum değişkeninin "" halinden değiştiği tek satırlar opcode'un 0 C ve 6'nın overflow olduğu satırlar
 
     else:
-        durum = "STEP LIMIT REACHED"
+        durum = f"STEP LIMIT REACHED at PC={pc_eski:02X}"
 
     return cikti, iz, durum, yazmaclar #yazdırma vole.py ile olucak, sadece fonksiyonun değerini döndürüyoruz
