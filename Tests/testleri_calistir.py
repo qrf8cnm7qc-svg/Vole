@@ -1,24 +1,29 @@
+from pathlib import Path
 import subprocess
 import sys
 
-from pathlib import Path
-
 tests_klasoru = Path(__file__).resolve().parent
-beklenen = (tests_klasoru / "farkli_us_beklenen.txt").read_text(encoding="utf-8")
+vole = tests_klasoru.parent / "vole.py"
 
-sonuc = subprocess.run(
-    [sys.executable, str(tests_klasoru.parent / "vole.py"),
-     str(tests_klasoru / "farkli_usler.txt")],
-    capture_output=True,
-    text=True,
-)
-gercek = sonuc.stdout
+for test_adi in ("farkli_usler", "tasma"):
+    test_dosyasi = tests_klasoru / f"{test_adi}.txt"
+    beklenen_dosya = tests_klasoru / f"{test_adi}_beklenen.txt"
+    beklenen = beklenen_dosya.read_text(encoding="utf-8")
 
-if gercek.rstrip("\n") == beklenen.rstrip("\n"):
-    print("farkli_usler: GEÇTİ")
-else:
-    print("farkli_usler: KALDI")
-    print("Beklenen çıktı:")
-    print(beklenen)
-    print("Gerçek çıktı:")
-    print(gercek)
+    sonuc = subprocess.run(
+        [sys.executable, str(vole), str(test_dosyasi)],
+        capture_output=True,
+        text=True,
+    )
+    gercek = sonuc.stdout
+
+    if gercek.rstrip("\n") == beklenen.rstrip("\n"):
+        print(f"{test_adi}: GEÇTİ")
+    else:
+        print(f"{test_adi}: KALDI")
+        print("Beklenen çıktı:")
+        print(beklenen)
+        print("Gerçek çıktı:")
+        print(gercek)
+        if sonuc.stderr:
+            print(sonuc.stderr)
