@@ -1,0 +1,7 @@
+00: 2103 ; R1 <- 3 (sayaç)
+02: 22FF ; R2 <- -1 (ikiye tümleyen)
+04: F101 ; R1'i işaretli onluk yazdır
+06: 5112 ; R1 <- R1 + R2
+08: B10C ; R1 = R0 ise bitişe atla
+0A: B004 ; her durumda döngünün başına dön
+0C: C000 ; bitiş
