@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 tests_klasoru = Path(__file__).resolve().parent
-beklenen = (tests_klasoru / "farkli_usler_beklenen.txt").read_text(encoding="utf-8")
+beklenen = (tests_klasoru / "farkli_us_beklenen.txt").read_text(encoding="utf-8")
 
 sonuc = subprocess.run(
     [sys.executable, str(tests_klasoru.parent / "vole.py"),
