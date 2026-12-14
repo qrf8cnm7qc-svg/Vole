@@ -1,4 +1,5 @@
 import argparse
+import sys
 from memory import program_yukle
 from cpu import calistir
 
@@ -28,26 +29,29 @@ def baslangic_kontrol(adres):
 
 def son_durum_yazdir(durum, yazmaclar, kutular, ilk_kutular):
     print("FINAL STATE:")
-    print(durum)
+    print(f"  {durum}")
 
-    print("Registers:")
-
-    for i in range(0, 16, 4):
+    for i in range(0, 16, 8):
         satir = []
-        for j in range(i, i + 4):
+        for j in range(i, i + 8):
             satir.append(f"R{j:X}={yazmaclar[j]:02X}")
-
-        print("  " + "  ".join(satir))
-
-    print("Changed memory:")
+        print("  " + " ".join(satir))
 
     #Belleğin ilk ve son halini karşılaştırıyoruz
+    degisenler = []
     for adres in range(256):
         if kutular[adres] != ilk_kutular[adres]:
-            print(f"  [{adres:02X}]={kutular[adres]:02X}")
+            degisenler.append(f"[{adres:02X}]={kutular[adres]:02X}")
+
+    if degisenler:
+        print("  Changed memory: " + " ".join(degisenler))
+    else:
+        print("  Changed memory: none")
 
 
 def ana():
+    sys.stdout.reconfigure(encoding="utf-8")
+
     parametreler = parametreleri_al()
 
     if not baslangic_kontrol(parametreler.baslangic):
@@ -59,11 +63,15 @@ def ana():
     kutular, hatalar = program_yukle(parametreler.program)
 
     if hatalar:
+        print("LOAD ERRORS:")
+
         for hata in hatalar:
-            print(hata)
+            print(f"  {hata}")
+
+        print(f"{len(hatalar)} error(s) found. Program not run.")
         return 1
 
-    ilk_kutular = kutular.copy() #program çalışmadan önceki belleği saklıyoruz
+    ilk_kutular = kutular.copy() #değişen hücreleri bulmak için ilk hali saklıyoruz
 
     cikti, iz, durum, yazmaclar = calistir(
         kutular, baslangic, parametreler.iz_ac
@@ -72,7 +80,7 @@ def ana():
     print("OUTPUT:")
 
     for satir in cikti:
-        print(satir)
+        print(f"  {satir}")
 
     if parametreler.iz_ac:
         print("TRACE:")
