@@ -26,11 +26,11 @@ class Bellek:
             self.kutular[i] = 0
 
 
-def yukle(kutular, adres): #1 ve D işlem kodları için bellekten veri alır
+def yukle(kutular, adres): #1 ve D işlem kodları
     return kutular[adres]
 
 
-def kaydet(kutular, adres, deger): #3 ve E işlem kodlarında belleğe veri yazılır
+def kaydet(kutular, adres, deger): #3 ve E işlem kodları
     kutular[adres] = deger
 
 
@@ -43,7 +43,7 @@ def cikti_hazirla(deger, t):
         return f"{deger:02X}"
     elif t == 1:
         if deger >= 128:
-            return deger - 256 #işaret biti 1 ise sayının negatif karşılığını buluyoruz
+            return deger - 256 #işaretli onluk karşılığını buluyoruz
         return deger
     elif t == 2:
         return chr(deger)
@@ -69,25 +69,30 @@ def program_yukle(dosya_adi):
         return bellek.kutular, hatalar
 
     for satir_no, satir in enumerate(satirlar, 1):
-        satir = satir.split(";", 1)[0].strip() #noktalı virgülden sonraki açıklamaları almıyoruz
+        satir = satir.split(";", 1)[0].strip() #açıklama kısımlarını almıyoruz
 
         if not satir:
             continue
 
+        if ":" not in satir:
+            hatalar.append(f"Line {satir_no}: missing ':' in '{satir}'")
+            continue
+
         parcalar = satir.split(":")
+
         if len(parcalar) != 2:
-            hatalar.append(f"Line {satir_no}: Invalid format")
+            hatalar.append(f"Line {satir_no}: invalid format '{satir}'")
             continue
 
         adres = parcalar[0].strip()
         deger = parcalar[1].strip()
 
         if len(adres) != 2 or not hex_kontrol(adres):
-            hatalar.append(f"Line {satir_no}: Invalid address")
+            hatalar.append(f"Line {satir_no}: invalid hex address '{satir}'")
             continue
 
         if len(deger) not in (2, 4) or not hex_kontrol(deger):
-            hatalar.append(f"Line {satir_no}: Invalid value")
+            hatalar.append(f"Line {satir_no}: invalid hex value '{satir}'")
             continue
 
         adres = int(adres, 16)
@@ -95,13 +100,13 @@ def program_yukle(dosya_adi):
 
         if len(deger) == 4:
             if adres == 255:
-                hatalar.append(f"Line {satir_no}: Instruction exceeds memory")
+                hatalar.append(f"Line {satir_no}: instruction exceeds memory '{satir}'")
                 continue
 
-            #4 basamaklı komutu iki bayta ayırıp yan yana iki hücreye yazıyoruz
+            #4 basamaklı komutu iki bayta ayırıp belleğe yazıyoruz
             bellek.yaz(adres, sayi >> 8)
             bellek.yaz(adres + 1, sayi & 0xFF)
         else:
             bellek.yaz(adres, sayi)
 
-    return bellek.kutular, hatalar #hataları vole.py tarafında toplu olarak göstereceğiz
+    return bellek.kutular, hatalar
