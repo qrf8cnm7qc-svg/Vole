@@ -1,0 +1,11 @@
+00: 207F ; R0 <- 7F (+127)
+02: 2101 ; R1 <- 01 (+1)
+04: 5001 ; R0 <- R0 + R1 = 80 (OVERFLOW)
+06: A101 ; R1 <- 01 saga 1 bit dondur = 80
+08: B10C ; R1 == R0 (80) oldugu icin 0C adresine atla
+0A: 22EE ; Atlandigi icin calismaz (R2=00 kalir)
+0C: 2390 ; R3 <- 90 (hedef bellek adresi)
+0E: E103 ; [R3] yani [90] <- R1 (80)
+10: D403 ; R4 <- [R3] yani [90] (80)
+12: F400 ; R4'u hex yazdir -> 80
+14: C000 ; HALT
